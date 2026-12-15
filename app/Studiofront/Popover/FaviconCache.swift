@@ -1,6 +1,6 @@
 import AppKit
 
-/// Best-effort favicon fetch for a project's avatar, keyed by host. Never
+/// Best-effort favicon fetch for a project's avatar, keyed by URL. Never
 /// blocks rendering — a miss just leaves the row on its letter/color avatar.
 actor FaviconCache {
     static let shared = FaviconCache()
@@ -14,12 +14,12 @@ actor FaviconCache {
         return cache
     }()
 
-    private var inFlight: [String: Task<FetchResult, Never>] = [:]
+    private var inFlight: [URL: Task<FetchResult, Never>] = [:]
     /// Hosts that answered without a usable favicon, and when. Rows reappear
     /// on every scroll and popover open, so without this a site with no
     /// `/favicon.ico` is re-requested each time. Transient failures (timeouts,
     /// DNS) are never recorded, so they still retry on the next access.
-    private var missingSince: [String: Date] = [:]
+    private var missingSince: [URL: Date] = [:]
     private static let missingRetryInterval: TimeInterval = 30 * 60
 
     private enum FetchResult: Sendable {
@@ -32,44 +32,43 @@ actor FaviconCache {
     private init() {}
 
     /// Thread-safe read of a cached favicon without awaiting the actor.
-    nonisolated static func peekCached(forHost host: String) -> NSImage? {
-        imageCache.object(forKey: host as NSString)
+    nonisolated static func peekCached(for url: URL) -> NSImage? {
+        imageCache.object(forKey: url.absoluteString as NSString)
     }
 
-    func favicon(forHost host: String) async -> NSImage? {
-        let key = host as NSString
+    func favicon(for url: URL) async -> NSImage? {
+        let key = url.absoluteString as NSString
         if let cached = Self.imageCache.object(forKey: key) {
             return cached
         }
-        if let since = missingSince[host], Date().timeIntervalSince(since) < Self.missingRetryInterval {
+        if let since = missingSince[url], Date().timeIntervalSince(since) < Self.missingRetryInterval {
             return nil
         }
-        if let existing = inFlight[host] {
+        if let existing = inFlight[url] {
             if case let .image(image) = await existing.value { return image }
             return nil
         }
 
         let task = Task<FetchResult, Never> {
-            await Self.fetch(host: host)
+            await Self.fetch(url: url)
         }
-        inFlight[host] = task
-        defer { inFlight[host] = nil }
+        inFlight[url] = task
+        defer { inFlight[url] = nil }
 
         switch await task.value {
         case let .image(image):
-            missingSince[host] = nil
+            missingSince[url] = nil
             Self.imageCache.setObject(image, forKey: key)
             return image
         case .missing:
-            missingSince[host] = Date()
+            missingSince[url] = Date()
             return nil
         case .failed:
             return nil
         }
     }
 
-    private static func fetch(host: String) async -> FetchResult {
-        guard let url = URL(string: "https://\(host)/favicon.ico") else { return .missing }
+    private static func fetch(url: URL) async -> FetchResult {
         var request = URLRequest(url: url)
         request.timeoutInterval = 6
         do {

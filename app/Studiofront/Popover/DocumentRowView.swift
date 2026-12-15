@@ -22,7 +22,7 @@ struct DocumentRowView: View {
         SelectableRow(itemID: listItemID) {
             HStack(alignment: .center, spacing: theme.metrics.rowGap) {
                 ProjectRowFavoriteButton(projectID: row.id, isFavorite: row.curation.isFavorite)
-                FaviconSource(host: ProjectRowChrome.faviconHost(for: row)) { favicon in
+                FaviconSource(urls: ProjectRowChrome.avatarURLs(for: row)) { favicon in
                     DocumentProjectAvatar(
                         name: row.displayTitle,
                         brandHex: row.project.brandColorHex,

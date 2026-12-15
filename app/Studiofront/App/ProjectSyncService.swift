@@ -98,7 +98,7 @@ final class ProjectSyncService {
         }
         if !liveOrgs.isEmpty {
             var byID = Dictionary(uniqueKeysWithValues: snapshot.organizations.map { ($0.id, $0) })
-            for org in liveOrgs { byID[org.id] = PersistedOrganization(id: org.id, name: org.name) }
+            for org in liveOrgs { byID[org.id] = PersistedOrganization(id: org.id, name: org.name, logoURL: org.logoURL) }
             snapshot.organizations = Array(byID.values)
             snapshot.organizationFavoritesByUser[userID] = Set(liveOrgs.filter(\.isFavorite).map(\.id))
         }
@@ -282,7 +282,7 @@ final class ProjectSyncService {
             var orgNames: [String: String]
             if let orgs = await fetchedOrganizations {
                 orgNames = Dictionary(uniqueKeysWithValues: orgs.map { ($0.id, $0.name) })
-                snapshot.organizations = orgs.map { PersistedOrganization(id: $0.id, name: $0.name) }
+                snapshot.organizations = orgs.map { PersistedOrganization(id: $0.id, name: $0.name, logoURL: $0.logoURL) }
                 let existingFavorites = snapshot.organizationFavoritesByUser[userID] ?? []
                 let liveFavorites = Dictionary(uniqueKeysWithValues: store.organizationSnapshot.map { ($0.id, $0.isFavorite) })
                 var favoriteIDs = existingFavorites
@@ -329,6 +329,7 @@ final class ProjectSyncService {
                             role: member.role
                         )
                     },
+                    logoURL: project.logoURL,
                     brandColorHex: project.color.flatMap(Self.normalizedHex),
                     isArchived: project.isArchived,
                     studioApps: studioApps,
@@ -505,7 +506,7 @@ final class ProjectSyncService {
         }
 
         var organizations = snapshot.organizations.map {
-            OrganizationRecord(id: $0.id, name: $0.name, isFavorite: favoriteOrgIDs.contains($0.id))
+            OrganizationRecord(id: $0.id, name: $0.name, isFavorite: favoriteOrgIDs.contains($0.id), logoURL: $0.logoURL)
         }
         var knownIDs = Set(organizations.map(\.id))
         for project in snapshot.projects {

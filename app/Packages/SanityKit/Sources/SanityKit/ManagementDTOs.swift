@@ -6,6 +6,7 @@ public struct RemoteProject: Sendable, Identifiable, Equatable {
     public var studioHost: String?
     public var externalStudioHost: URL?
     public var organizationId: String?
+    public var logoURL: URL?
     public var color: String?
     /// From `isDisabledByUser` — confirmed against the live API: this is what
     /// Sanity Manage calls "Archived" (its two archived projects both have
@@ -51,6 +52,7 @@ struct SubscriptionDTO: Decodable, Sendable {
 public struct RemoteOrganization: Sendable, Identifiable, Equatable {
     public var id: String
     public var name: String
+    public var logoURL: URL?
 }
 
 public struct RemoteStudioApp: Sendable, Equatable {
@@ -63,11 +65,18 @@ public struct RemoteStudioApp: Sendable, Equatable {
     public var title: String?
 }
 
+func manageLogoURL(_ value: String?) -> URL? {
+    guard let value, let url = URL(string: value),
+          url.scheme == "https", url.host == "cdn.sanity.io" else { return nil }
+    return url
+}
+
 struct ProjectDTO: Decodable {
     var id: String
     var displayName: String?
     var studioHost: String?
     var organizationId: String?
+    var logoUrl: String?
     var metadata: MetadataDTO?
     var members: [MemberDTO]?
     var isDisabledByUser: Bool?
@@ -93,6 +102,7 @@ struct ProjectDTO: Decodable {
             studioHost: studioHost.flatMap { $0.isEmpty ? nil : $0 },
             externalStudioHost: metadata?.externalStudioHost.flatMap { URL(string: $0) },
             organizationId: organizationId.flatMap { $0.isEmpty ? nil : $0 },
+            logoURL: manageLogoURL(logoUrl),
             color: metadata?.color,
             isArchived: isDisabledByUser ?? false,
             members: (members ?? []).map { RemoteMember(id: $0.id, role: $0.role) }
@@ -116,6 +126,8 @@ struct OrganizationDTO: Decodable {
     var name: String?
     var displayName: String?
     var title: String?
+
+    var logoUrl: String?
 
     var resolvedName: String { name ?? displayName ?? title ?? id }
 }

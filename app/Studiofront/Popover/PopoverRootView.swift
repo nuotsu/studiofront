@@ -354,7 +354,7 @@ private struct HiddenProjectListRow: View {
 
     var body: some View {
         HStack(spacing: 8) {
-            FaviconSource(host: ProjectRowChrome.faviconHost(for: row)) { favicon in
+            FaviconSource(urls: ProjectRowChrome.avatarURLs(for: row)) { favicon in
                 ProjectAvatar(name: row.displayTitle, brandHex: row.project.brandColorHex, favicon: favicon, size: 20)
             }
             .opacity(0.5)

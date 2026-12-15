@@ -4,17 +4,20 @@ public struct PersistedOrganization: Sendable, Codable, Hashable, Identifiable {
     public var id: String
     public var name: String
     public var isFavorite: Bool
+    public var logoURL: URL?
 
-    public init(id: String, name: String, isFavorite: Bool = false) {
+    public init(id: String, name: String, isFavorite: Bool = false, logoURL: URL? = nil) {
         self.id = id
         self.name = name
         self.isFavorite = isFavorite
+        self.logoURL = logoURL
     }
 
     public init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         id = try container.decode(String.self, forKey: .id)
         name = try container.decode(String.self, forKey: .name)
+        logoURL = try container.decodeIfPresent(URL.self, forKey: .logoURL)
         isFavorite = try container.decodeIfPresent(Bool.self, forKey: .isFavorite) ?? false
     }
 }

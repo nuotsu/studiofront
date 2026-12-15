@@ -4,6 +4,12 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.3.2] - 2026-12-15
+
+- Show organization logos from Sanity Manage in the sidebar, falling back to the project icon grid when there isn't one.
+- Show project logos from Sanity Manage, falling back to the site favicon, then initials.
+- Hover over an organization with a logo to see its project icons, with a subtle fade and zoom.
+
 ## [0.3.1] - 2026-11-19
 
 - Add Sanity.io with orange accents, and refresh Sanity UI as Studio while preserving your saved selection.

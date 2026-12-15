@@ -130,7 +130,7 @@ public final class SanityClient: Sendable {
             path: "\(SanityAPI.version)/organizations",
             token: token
         )
-        return dtos.map { RemoteOrganization(id: $0.id, name: $0.resolvedName) }
+        return dtos.map { RemoteOrganization(id: $0.id, name: $0.resolvedName, logoURL: manageLogoURL($0.logoUrl)) }
     }
 
     public func listStudioApplications(

@@ -5,6 +5,20 @@ import Testing
 @Suite("StudioStore sidebar: hidden organizations and recent documents")
 @MainActor
 struct StudioStoreSidebarTests {
+    @Test("project and organization logos survive cache round trips and older caches")
+    func cachedLogos() throws {
+        let encoder = JSONEncoder()
+        let decoder = JSONDecoder()
+        for url in [nil, URL(string: "https://cdn.sanity.io/projects/example/images/logo.png")] {
+            let project = SanityProject(id: "example", displayName: "Example", logoURL: url)
+            let org = PersistedOrganization(id: "org", name: "Org", logoURL: url)
+            let cachedProject = try decoder.decode(SanityProject.self, from: encoder.encode(project))
+            let cachedOrg = try decoder.decode(PersistedOrganization.self, from: encoder.encode(org))
+            #expect(cachedProject.logoURL == url)
+            #expect(cachedOrg.logoURL == url)
+        }
+    }
+
     @Test("hiding an org removes its projects, favorites included, from the browse list")
     func hiddenOrganizationLeavesBrowseList() {
         let store = makeOrgStore()

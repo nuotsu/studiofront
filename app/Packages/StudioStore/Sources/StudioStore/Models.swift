@@ -53,7 +53,8 @@ public struct SanityProject: Sendable, Identifiable, Hashable, Codable {
     public var externalStudioHost: URL?
     public var datasets: [Dataset]
     public var members: [Member]
-    /// Fixture / favicon stand-in. Nil → initials on the theme tag background.
+    public var logoURL: URL?
+    /// Background for initials when neither logo nor favicon is available.
     public var brandColorHex: String?
     /// From `isDisabledByUser` — Sanity Manage's "Archived" state.
     public var isArchived: Bool
@@ -73,6 +74,7 @@ public struct SanityProject: Sendable, Identifiable, Hashable, Codable {
         externalStudioHost: URL? = nil,
         datasets: [Dataset] = [],
         members: [Member] = [],
+        logoURL: URL? = nil,
         brandColorHex: String? = nil,
         isArchived: Bool = false,
         studioApps: [StudioApp] = [],
@@ -87,6 +89,7 @@ public struct SanityProject: Sendable, Identifiable, Hashable, Codable {
         self.datasets = datasets
         self.members = members
         self.isArchived = isArchived
+        self.logoURL = logoURL
         self.brandColorHex = brandColorHex
         self.studioApps = studioApps
         self.plan = plan
@@ -105,6 +108,7 @@ public struct SanityProject: Sendable, Identifiable, Hashable, Codable {
         externalStudioHost = try container.decodeIfPresent(URL.self, forKey: .externalStudioHost)
         datasets = try container.decode([Dataset].self, forKey: .datasets)
         members = try container.decode([Member].self, forKey: .members)
+        logoURL = try container.decodeIfPresent(URL.self, forKey: .logoURL)
         brandColorHex = try container.decodeIfPresent(String.self, forKey: .brandColorHex)
         isArchived = try container.decode(Bool.self, forKey: .isArchived)
         studioApps = try container.decodeIfPresent([StudioApp].self, forKey: .studioApps) ?? []
@@ -449,11 +453,13 @@ public struct OrganizationRecord: Sendable, Hashable, Identifiable {
     public var id: String
     public var name: String
     public var isFavorite: Bool
+    public var logoURL: URL?
 
-    public init(id: String, name: String, isFavorite: Bool = false) {
+    public init(id: String, name: String, isFavorite: Bool = false, logoURL: URL? = nil) {
         self.id = id
         self.name = name
         self.isFavorite = isFavorite
+        self.logoURL = logoURL
     }
 }
 

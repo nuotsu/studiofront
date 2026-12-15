@@ -16,7 +16,12 @@ import StudioStore
 //   store change redraws one chip, not every visible row.
 
 enum ProjectRowChrome {
-    static func faviconHost(for row: ProjectRow) -> String? {
+    static func avatarURLs(for row: ProjectRow) -> [URL] {
+        let favicon = faviconHost(for: row).flatMap { URL(string: "https://\($0)/favicon.ico") }
+        return [row.project.logoURL, favicon].compactMap { $0 }
+    }
+
+    private static func faviconHost(for row: ProjectRow) -> String? {
         if let frontendHost = row.curation.primaryFrontendURL?.host, !frontendHost.isEmpty {
             return frontendHost
         }
@@ -49,26 +54,31 @@ enum ProjectRowChrome {
     }
 }
 
-/// Supplies a host's favicon to `content`. A favicon that's already cached
-/// is read synchronously, so the first render shows it and there is no
-/// state, task, or second render. Only a cache miss starts a fetch.
+/// Try the Manage logo before the site icon. Only the preferred URL can
+/// short-circuit loading, so a cached fallback never masks a new logo.
 struct FaviconSource<Content: View>: View {
-    var host: String?
+    var urls: [URL]
     @ViewBuilder var content: (Image?) -> Content
 
     @State private var loaded: Image?
-    @State private var loadedHost: String?
+    @State private var loadedURLs: [URL] = []
 
     var body: some View {
-        if let host, let cached = FaviconCache.peekCached(forHost: host) {
+        if let first = urls.first, let cached = FaviconCache.peekCached(for: first) {
             content(Image(nsImage: cached))
+        } else if urls.isEmpty {
+            content(nil)
         } else {
-            content(loadedHost == host ? loaded : nil)
-                .task(id: host) {
-                    guard let host else { return }
-                    if let image = await FaviconCache.shared.favicon(forHost: host) {
-                        loaded = Image(nsImage: image)
-                        loadedHost = host
+            content(loadedURLs == urls ? loaded : nil)
+                .task(id: urls) {
+                    for url in urls {
+                        guard !Task.isCancelled else { return }
+                        if let image = await FaviconCache.shared.favicon(for: url) {
+                            guard !Task.isCancelled else { return }
+                            loaded = Image(nsImage: image)
+                            loadedURLs = urls
+                            return
+                        }
                     }
                 }
         }
@@ -139,7 +149,7 @@ struct StudioFaviconButton<Overlay: View>: View {
     var body: some View {
         let studioCount = ProjectRowChrome.studioCount(for: row)
         let size = Self.size
-        FaviconSource(host: ProjectRowChrome.faviconHost(for: row)) { favicon in
+        FaviconSource(urls: ProjectRowChrome.avatarURLs(for: row)) { favicon in
             ProjectAvatar(name: row.displayTitle, brandHex: row.project.brandColorHex, favicon: favicon, size: size)
         }
         .overlay {

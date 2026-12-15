@@ -522,7 +522,7 @@ private struct SidebarGroupRowContent: View, Equatable {
         // Width the overlaid buttons cover: Dashboard (hover only) + Pin.
         let actionsWidth: CGFloat = showsActions ? (isHovered ? 41 : 20) : 0
         HStack(spacing: 8) {
-            SidebarGroupIcon(entry: entry)
+            SidebarGroupIcon(entry: entry, isHovered: isHovered)
                 .opacity(isEmpty ? 0.5 : 1)
             VStack(alignment: .leading, spacing: 1) {
                 Text(entry.title)
@@ -687,7 +687,7 @@ private struct HiddenOrganizationRow: View {
 
     var body: some View {
         HStack(spacing: 8) {
-            OrganizationPreview(organizationID: organization.id, name: organization.name)
+            OrganizationPreview(organizationID: organization.id, name: organization.name, isHovered: isHovered)
                 .opacity(isRevealed ? 1 : 0.55)
             VStack(alignment: .leading, spacing: 1) {
                 Text(organization.name)
@@ -792,6 +792,7 @@ struct DateContextMenu: View {
 private struct SidebarGroupIcon: View {
     @Environment(\.studioTheme) private var theme
     var entry: SidebarEntry
+    var isHovered: Bool
 
     var body: some View {
         Group {
@@ -800,7 +801,7 @@ private struct SidebarGroupIcon: View {
             } else if entry.id == StudioStore.studiosGroupID {
                 symbol("magnifyingglass", color: theme.colors.faint)
             } else if let organizationID = entry.organizationId {
-                OrganizationPreview(organizationID: organizationID, name: entry.title)
+                OrganizationPreview(organizationID: organizationID, name: entry.title, isHovered: isHovered)
             } else if RecencyBucket(rawValue: entry.id) != nil {
                 symbol("calendar", color: theme.colors.faint)
             } else {
@@ -818,19 +819,44 @@ private struct SidebarGroupIcon: View {
     }
 }
 
-/// An org's avatar: a 2×2 grid of favicons from up to four of its projects
+/// Prefer the organization logo, falling back to a 2×2 grid of project avatars
 /// (pinned first). One spare quadrant indicates hidden projects.
 private struct OrganizationPreview: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.studioTheme) private var theme
     @Environment(StudioStore.self) private var store
     var organizationID: String
     var name: String
+    var isHovered: Bool
 
     private static let gap: CGFloat = 2
     private static let inset: CGFloat = 2
 
     var body: some View {
         let size = SidebarMetrics.iconSize
+        let logo = store.organizations.first { $0.id == organizationID }?.logoURL
+        FaviconSource(urls: logo.map { [$0] } ?? []) { image in
+            let transition: AnyTransition = reduceMotion
+                ? .opacity
+                : .opacity.combined(with: .scale(scale: 0.90))
+            ZStack {
+                if let image, !isHovered {
+                    ProjectAvatar(name: name, brandHex: nil, favicon: image, size: size)
+                        .help(name)
+                        .transition(transition)
+                } else {
+                    projectGrid(size: size)
+                        .transition(transition)
+                }
+            }
+            .animation(.easeInOut(duration: 0.22), value: image != nil && isHovered)
+            // PopoverRootView suppresses implicit animations. Opt this icon
+            // back in before the hover animation modifier runs.
+            .transaction { $0.disablesAnimations = false }
+        }
+    }
+
+    private func projectGrid(size: CGFloat) -> some View {
         let cell = (size - Self.inset * 2 - Self.gap) / 2
         let previewRows = store.previewRows(forOrganization: organizationID)
         let rows = previewRows.filter { !$0.curation.isHidden }
@@ -838,7 +864,7 @@ private struct OrganizationPreview: View {
         // exist. Collapse them into one indicator, leaving other slots empty.
         let hiddenSlot = previewRows.contains { $0.curation.isHidden } ? rows.count : nil
         let slots: [ProjectRow?] = (0..<4).map { rows.indices.contains($0) ? rows[$0] : nil }
-        VStack(spacing: Self.gap) {
+        return VStack(spacing: Self.gap) {
             HStack(spacing: Self.gap) {
                 slot(slots[0], showsHidden: hiddenSlot == 0, cell: cell)
                 slot(slots[1], showsHidden: hiddenSlot == 1, cell: cell)
@@ -883,7 +909,7 @@ private struct PreviewFavicon: View {
     var size: CGFloat
 
     var body: some View {
-        FaviconSource(host: ProjectRowChrome.faviconHost(for: row)) { favicon in
+        FaviconSource(urls: ProjectRowChrome.avatarURLs(for: row)) { favicon in
             ProjectAvatar(name: row.displayTitle, brandHex: row.project.brandColorHex, favicon: favicon, size: size)
         }
     }

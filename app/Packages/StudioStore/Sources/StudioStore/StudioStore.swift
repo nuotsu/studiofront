@@ -234,7 +234,7 @@ public final class StudioStore {
     }
 
     public var organizationSnapshot: [PersistedOrganization] {
-        organizations.map { PersistedOrganization(id: $0.id, name: $0.name, isFavorite: $0.isFavorite) }
+        organizations.map { PersistedOrganization(id: $0.id, name: $0.name, isFavorite: $0.isFavorite, logoURL: $0.logoURL) }
     }
 
     /// 1-based Cmd+N legend index for every current favorite, keyed by row id.
