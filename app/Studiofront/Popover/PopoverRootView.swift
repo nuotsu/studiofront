@@ -396,6 +396,7 @@ private struct HiddenProjectListRow: View {
             Button("Copy Project ID") {
                 store.copy(row.project.id, feedbackKey: StudioStore.projectIDCopyKey(listItemID: row.id))
             }
+            ProjectURLCopyActions(row: row)
             Divider()
             Button("Show Project", systemImage: "eye") {
                 store.setProjectHidden(row.id, hidden: false)

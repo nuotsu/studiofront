@@ -745,6 +745,11 @@ struct OrganizationContextMenu: View {
         Button("Copy Organization ID") {
             store.copy(organizationID, feedbackKey: copyFeedbackKey ?? SidebarIDChip.copyKey(organizationID))
         }
+        if let url = SidebarMetrics.organizationURL(organizationID) {
+            Button("Copy Manage URL") {
+                store.copy(url.absoluteString, feedbackKey: "organization-manage-\(organizationID)")
+            }
+        }
         Divider()
         Button(isPinned ? "Unpin" : "Pin") {
             store.toggleOrganizationFavorite(organizationID)

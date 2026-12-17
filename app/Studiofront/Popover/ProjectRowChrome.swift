@@ -687,6 +687,25 @@ struct DocumentRowLinks: View {
 /// A project row's right-click menu. A separate view so its body, which
 /// asks the store about pin order, only runs when the menu opens and not on
 /// every row redraw.
+struct ProjectURLCopyActions: View {
+    @Environment(StudioStore.self) private var store
+    @Environment(AppSettings.self) private var settings
+    var row: ProjectRow
+
+    var body: some View {
+        if let studio = row.resolvedStudioURL(preferExternal: settings.studioURLPreference == .external) {
+            Button("Copy Studio URL") {
+                store.copy(studio.absoluteString, feedbackKey: "project-studio-\(row.id)")
+            }
+        }
+        if let manage = row.project.manageURL {
+            Button("Copy Manage URL") {
+                store.copy(manage.absoluteString, feedbackKey: "project-manage-\(row.id)")
+            }
+        }
+    }
+}
+
 struct ProjectContextMenu: View {
     @Environment(StudioStore.self) private var store
     var row: ProjectRow
@@ -717,6 +736,7 @@ struct ProjectContextMenu: View {
         Button("Copy Project ID") {
             store.copy(row.project.id, feedbackKey: StudioStore.projectIDCopyKey(listItemID: listItemID))
         }
+        ProjectURLCopyActions(row: row)
         Divider()
         Button(row.curation.isFavorite ? "Unpin" : "Pin") {
             store.toggleFavorite(row.id)
