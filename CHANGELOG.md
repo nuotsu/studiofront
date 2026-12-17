@@ -4,6 +4,10 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.3.3] - 2026-12-17
+
+- Right-click a project to copy its Studio or Manage URL, or an organization to copy its Manage URL.
+
 ## [0.3.2] - 2026-12-15
 
 - Show organization logos from Sanity Manage in the sidebar, falling back to the project icon grid when there isn't one.
